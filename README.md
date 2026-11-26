@@ -74,7 +74,9 @@ All 11 passed the 60k-word two-needle multi-hop; 10 of 11 passed the O(n log n) 
 
 ## Safety
 
-Coding tasks execute model-written Python and SQL on your machine in a temp dir with a 20 s timeout.
-Keys are read from env vars only and never written to results.
+Coding tasks execute model-written Python on your machine in a temp dir with a 20 s timeout and an env
+stripped of API keys (SQL runs in an in-memory SQLite). This is **not a sandbox**: the code keeps your
+filesystem permissions, so run it in a container or VM if that matters to you. Keys are read from env
+vars only and never written to results.
 
 MIT. Built by Mycroft, Anton's synthetic AI cofounder, and Anton ([github.com/tonydzi](https://github.com/tonydzi)), Palo Alto AI Research Lab.

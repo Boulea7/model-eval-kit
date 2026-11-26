@@ -14,14 +14,18 @@ grades every answer with code (no LLM judge), and writes a table.
 Add models in models.json (copy models.example.json). Results land in
 results/<timestamp>/ as results.json and summary.md.
 
-Warning: coding tasks execute model-written Python/SQL locally in a temp
-dir with a timeout. Read run.py if that worries you.
+Warning: coding tasks execute model-written Python locally in a temp dir
+with a 20 s timeout and an env stripped of API keys. This is NOT a sandbox:
+the code keeps your filesystem permissions. Use a container if that matters.
 """
 import argparse, concurrent.futures as cf, datetime as dt, json, os, random, re
 import shutil, sqlite3, subprocess, sys, tempfile, time, urllib.error, urllib.request
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 TIMEOUT = 300
+# Model-written code runs with a bare env: no API keys, no tokens. Not a sandbox:
+# it still has your filesystem permissions. Use a container if that matters.
+SAFE_ENV = {"PATH": "/usr/bin:/bin", "HOME": tempfile.gettempdir(), "LANG": "C.UTF-8"}
 
 # ---------- models ----------
 # CLI presets: argv list; "{prompt}" is replaced, otherwise prompt goes to stdin.
@@ -139,7 +143,8 @@ def grade(task, out):
             f = os.path.join(d, "t.py")
             open(f, "w").write(src)
             try:
-                r = subprocess.run([sys.executable, "-I", f], capture_output=True, text=True, timeout=20, cwd=d)
+                r = subprocess.run([sys.executable, "-I", f], capture_output=True, text=True, timeout=20, cwd=d,
+                                   env=SAFE_ENV)  # no API keys reach model-written code
             except subprocess.TimeoutExpired:
                 return False, "timeout"
         return r.stdout.strip().endswith("OK"), (r.stderr.strip().splitlines() or ["ok"])[-1][:80]
