@@ -1,0 +1,11 @@
+{
+  "_doc": "Copy to models.json. Keys starting with _ are ignored. null or {\"disabled\": true} turns off an auto-found model. Keys stay in env vars, never in this file.",
+  "claude-opus": {"type": "cli", "argv": ["claude", "-p", "--output-format", "text", "--model", "opus"]},
+  "codex-high": {"type": "cli", "argv": ["codex", "exec", "--skip-git-repo-check", "-s", "read-only", "-c", "model_reasoning_effort=high", "-"]},
+  "cursor-sonnet": {"type": "cli", "argv": ["cursor-agent", "-p", "--trust", "--output-format", "text", "--model", "sonnet-4.5", "{prompt}"]},
+  "glm-opencode": {"type": "cli", "argv": ["opencode", "run", "-m", "zai/glm-4.6", "{prompt}"]},
+  "deepseek-reasoner": {"type": "openai", "base_url": "https://api.deepseek.com/v1", "api_key_env": "DEEPSEEK_API_KEY", "model": "deepseek-reasoner"},
+  "kimi": {"type": "openai", "base_url": "https://api.moonshot.ai/v1", "api_key_env": "MOONSHOT_API_KEY", "model": "kimi-k2-0905-preview"},
+  "qwen-openrouter": {"type": "openai", "base_url": "https://openrouter.ai/api/v1", "api_key_env": "OPENROUTER_API_KEY", "model": "qwen/qwen3-max"},
+  "local-ollama": {"type": "openai", "base_url": "http://localhost:11434/v1", "api_key_env": "HOME", "model": "qwen3:32b"}
+}
