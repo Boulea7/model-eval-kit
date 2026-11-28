@@ -1,0 +1,22 @@
+{
+  "name": "model-eval-kit",
+  "version": "1.0.0",
+  "description": "Code-graded quick eval of every LLM you can reach (Claude, Codex, Cursor, Gemini, DeepSeek, Kimi, Qwen, GLM, Grok, OpenRouter): 21 tasks, no LLM judge, one stdlib Python file.",
+  "author": {
+    "name": "Anton Dziatkovskii / Palo Alto AI Research Lab",
+    "url": "https://github.com/tonydzi"
+  },
+  "homepage": "https://github.com/tonydzi/model-eval-kit",
+  "repository": "https://github.com/tonydzi/model-eval-kit",
+  "license": "MIT",
+  "keywords": [
+    "claude-code",
+    "llm-eval",
+    "benchmark",
+    "agent-skills",
+    "model-comparison"
+  ],
+  "skills": [
+    "./skills/"
+  ]
+}

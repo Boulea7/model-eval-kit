@@ -1,0 +1,19 @@
+{
+  "name": "model-eval-kit",
+  "description": "Find out in 10 minutes what each model you pay for is actually good at, graded by code.",
+  "owner": {
+    "name": "Anton Dziatkovskii / Palo Alto AI Research Lab",
+    "url": "https://github.com/tonydzi"
+  },
+  "plugins": [
+    {
+      "name": "model-eval-kit",
+      "source": "./",
+      "description": "Code-graded eval skill: discovers your logged-in CLIs and API keys, runs 21 tasks, prints one table plus raw answers.",
+      "version": "1.0.0",
+      "author": {
+        "name": "Anton Dziatkovskii / Palo Alto AI Research Lab"
+      }
+    }
+  ]
+}

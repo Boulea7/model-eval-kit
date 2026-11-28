@@ -18,6 +18,21 @@ Works with Claude Code, Codex, Cursor, Gemini CLI, opencode or any agent that ca
 To install as a skill: copy `skills/model-eval/` into `~/.claude/skills/` (Claude Code),
 `~/.agents/skills/` (Codex, Cursor) or your agent's skills folder.
 
+## Install as a plugin
+
+Claude Code:
+
+```
+/plugin marketplace add tonydzi/model-eval-kit
+/plugin install model-eval-kit@model-eval-kit
+```
+
+Any agent that reads Agent Skills:
+
+```bash
+npx skills add tonydzi/model-eval-kit
+```
+
 ## By hand
 
 ```bash
