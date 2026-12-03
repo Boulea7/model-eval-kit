@@ -1,0 +1,24 @@
+name: Verify Windows CLI launch
+on:
+  push:
+    branches: [verify/windows-cli-launch]
+permissions: {}
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 5
+    steps:
+      - name: Fetch the public verification commit
+        shell: pwsh
+        run: |
+          git init .
+          git fetch --no-tags --depth=4 https://github.com/Boulea7/model-eval-kit.git $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git checkout --detach FETCH_HEAD
+      - name: Run the original and updated CLI with local test programs
+        shell: pwsh
+        run: |
+          $python = Get-ChildItem "$env:RUNNER_TOOL_CACHE/Python/3.12.*/x64/python.exe" | Select-Object -First 1
+          if (-not $python) { throw "Python 3.12 was not found in the hosted tool cache" }
+          & $python.FullName -I -X utf8 .github/verify_windows_cli.py
