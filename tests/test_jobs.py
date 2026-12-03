@@ -1,31 +1,33 @@
 import json
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 
 
 RUNNER = Path(__file__).resolve().parents[1] / "skills" / "model-eval"
 FAKE_CLI = """\
 import os
+import sqlite3
 import sys
-import tempfile
 import time
-from pathlib import Path
 
 sys.stdin.read()
-start = time.monotonic_ns()
-traces = Path(sys.argv[1])
-with tempfile.NamedTemporaryFile(
-    "w", dir=traces, prefix=os.environ["FAKE_MODEL"] + "-", delete=False
-) as record:
-    # Hold the first four calls open so their overlap is observable even on slow hosts.
-    deadline = time.monotonic() + 5
-    while len(list(traces.iterdir())) < 4 and time.monotonic() < deadline:
-        time.sleep(0.01)
-    record.write(f"{start} {time.monotonic_ns()}")
+model = os.environ["FAKE_MODEL"]
+db = sqlite3.connect(sys.argv[1], isolation_level=None)
+db.execute("INSERT INTO events VALUES (?, 1)", (model,))
+# Hold the first four calls open until all four have recorded their arrival.
+deadline = time.monotonic() + 5
+while db.execute("SELECT count(*) FROM events WHERE change = 1").fetchone()[0] < 4:
+    if time.monotonic() >= deadline:
+        break
+    time.sleep(0.01)
+db.execute("INSERT INTO events VALUES (?, -1)", (model,))
+db.close()
 print("0")
 """
 
@@ -38,8 +40,9 @@ class TestJobs(unittest.TestCase):
                 shutil.copy(RUNNER / filename, root / filename)
             tasks = json.loads((root / "tasks.json").read_text(encoding="utf-8"))["tasks"]
             basic_count = sum(task.get("tier", "basic") == "basic" for task in tasks)
-            traces = root / "traces"
-            traces.mkdir()
+            traces = root / "traces.sqlite"
+            with closing(sqlite3.connect(traces)) as db:
+                db.execute("CREATE TABLE events (model TEXT, change INTEGER)")
             fake = root / "fake.py"
             fake.write_text(FAKE_CLI)
             models = {
@@ -54,18 +57,18 @@ class TestJobs(unittest.TestCase):
                 check=True, stdout=subprocess.DEVNULL, timeout=45,
             )
 
-            spans = {}
+            with closing(sqlite3.connect(traces)) as db:
+                events = db.execute("SELECT model, change FROM events ORDER BY rowid").fetchall()
+            active = dict.fromkeys(models, 0)
+            peak = active.copy()
+            both_pools_full = False
+            for name, change in events:
+                active[name] += change
+                peak[name] = max(peak[name], active[name])
+                if all(count == 2 for count in active.values()):
+                    both_pools_full = True
             for name in models:
-                spans[name] = [
-                    tuple(map(int, record.read_text().split()))
-                    for record in traces.glob(f"{name}-*")
-                ]
-                self.assertEqual(len(spans[name]), basic_count, name)
-                peak = max(sum(start <= instant < end for start, end in spans[name])
-                           for instant, _ in spans[name])
-                self.assertEqual(peak, 2, name)
-            self.assertTrue(any(
-                left_start < right_end and right_start < left_end
-                for left_start, left_end in spans["left"]
-                for right_start, right_end in spans["right"]
-            ))
+                self.assertEqual(events.count((name, 1)), basic_count, name)
+                self.assertEqual(active[name], 0, name)
+                self.assertEqual(peak[name], 2, name)
+            self.assertTrue(both_pools_full)
