@@ -20,6 +20,7 @@ the code keeps your filesystem permissions. Use a container if that matters.
 """
 import argparse, concurrent.futures as cf, datetime as dt, json, os, random, re
 import shutil, sqlite3, subprocess, sys, tempfile, time, urllib.error, urllib.request
+from contextlib import ExitStack
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 TIMEOUT = 300
@@ -256,8 +257,11 @@ def main():
         print(f"{'PASS' if ok else 'FAIL'} {mname:12} {task['id']:18} {sec}s {err or got}", flush=True)
         return r
 
-    with cf.ThreadPoolExecutor(max_workers=a.jobs * len(models)) as ex:
-        futs = [ex.submit(one, m, t, r) for m in models for t in tasks for r in range(a.repeat)]
+    with ExitStack() as pools:
+        futs = []
+        for m in models:
+            pool = pools.enter_context(cf.ThreadPoolExecutor(max_workers=a.jobs))
+            futs.extend(pool.submit(one, m, t, r) for t in tasks for r in range(a.repeat))
         rows = [f.result() for f in futs]
 
     json.dump(rows, open(os.path.join(outdir, "results.json"), "w"), indent=1, ensure_ascii=False)
